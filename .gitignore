@@ -7,3 +7,10 @@ __pycache__/
 node_modules/
 dist/
 .DS_Store
+
+# Local environments and secrets
+backend/venv/
+frontend/node_modules/
+.env
+*.db
+__pycache__/
