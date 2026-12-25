@@ -873,3 +873,50 @@ async def simulate(
 
     finally:
         db.close()
+@app.post("/api/matches/{match_id}/restart")
+def restart_match(
+    match_id: str,
+    user: User = Depends(admin_user),
+):
+    if match_id != "demo":
+        raise HTTPException(404, "Only the demo match can be restarted")
+
+    db = SessionLocal()
+
+    try:
+        match = db.get(Match, match_id)
+
+        if not match:
+            raise HTTPException(404, "Demo match not found")
+
+        # Clear previous match data
+        db.query(Prediction).filter(
+            Prediction.match_id == match_id
+        ).delete(synchronize_session=False)
+
+        db.query(ChatMessage).filter(
+            ChatMessage.match_id == match_id
+        ).delete(synchronize_session=False)
+
+        db.query(Ball).filter(
+            Ball.match_id == match_id
+        ).delete(synchronize_session=False)
+
+        # Start a fresh match
+        match.innings = 1
+        match.status = "LIVE"
+
+        db.commit()
+
+        return {
+            "status": "restarted",
+            "matchId": match_id,
+            "message": "Demo match restarted successfully"
+        }
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
